@@ -14,5 +14,7 @@
     <true/>
     <key>NSAccessibilityUsageDescription</key>
     <string>MacTools uses Accessibility to capture Option-Tab and focus the selected window.</string>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>MacTools opens Terminal to run the scripts you select from Favorite Scripts.</string>
 </dict>
 </plist>

@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let switcher = SwitcherCoordinator()
     private let stayAwakeMenu = StayAwakeMenuController()
     private let audioResetMenu = AudioResetMenuController()
+    private let localPorts = LocalPortsWindowController()
+    private let favoriteScripts = FavoriteScriptsMenuController()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         installStatusItem()
@@ -48,6 +50,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         stayAwakeMenu.install(in: menu)
         menu.addItem(.separator())
         audioResetMenu.install(in: menu)
+
+        menu.addItem(.separator())
+        localPorts.install(in: menu)
+        favoriteScripts.install(in: menu)
 
         menu.addItem(.separator())
         menu.addItem(withTitle: "Accessibility Settings…", action: #selector(openAccessibilitySettings), keyEquivalent: "")

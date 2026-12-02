@@ -1,0 +1,11 @@
+#!/bin/zsh
+set -euo pipefail
+
+app_dir="${0:A:h:h}"
+executable="$app_dir/.build/MacTools.app/Contents/MacOS/MacTools"
+if [[ ! -x "$executable" ]]; then
+    print -u2 "Build MacTools first by running \"$app_dir/scripts/build-app.sh\"."
+    exit 1
+fi
+
+exec "$executable" --cli "$@"
