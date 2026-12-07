@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
     private var shortcutMonitor: ShortcutMonitor?
     private var shortcutAvailability: ShortcutAvailability?
@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let stayAwakeMenu = StayAwakeMenuController()
     private let audioResetMenu = AudioResetMenuController()
     private let localPorts = LocalPortsWindowController()
+    @MainActor private lazy var aiUsage = AIUsageWindowController()
     private let favoriteScripts = FavoriteScriptsMenuController()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -32,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RunLoop.main.add(timer, forMode: .common)
     }
 
-    private func installStatusItem() {
+    @MainActor private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(
             systemSymbolName: "rectangle.2.swap",
@@ -40,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         let menu = NSMenu()
+        menu.delegate = self
         let windowShortcut = NSMenuItem(title: "Windows", action: nil, keyEquivalent: "")
         windowShortcut.attributedTitle = shortcutLabel(title: "Windows", shortcut: "⌥ Tab")
         windowShortcut.isEnabled = false
@@ -53,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(.separator())
         localPorts.install(in: menu)
+        aiUsage.install(in: menu)
         favoriteScripts.install(in: menu)
 
         menu.addItem(.separator())
@@ -62,6 +65,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         item.menu = menu
         statusItem = item
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        stayAwakeMenu.refresh()
     }
 
     private func shortcutLabel(title: String, shortcut: String) -> NSAttributedString {

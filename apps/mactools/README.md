@@ -4,21 +4,26 @@ A tiny native macOS menu-bar toolkit (formerly SwitchOS):
 
 - **Option–Tab** switches between windows of the current application.
 - Hold **Shift** to move backward, or press **Escape** to cancel.
-- **Keep Mac Awake While Open** prevents idle system sleep while ongoing work runs.
+- **Keep Mac Awake** keeps work running with the lid open or closed.
 - **Restart Audio…** restarts the macOS Core Audio service when sound stops working.
 - **Local Ports…** lists local sockets and lets you stop processes you own.
+- **AI Usage…** tracks Codex usage across ChatGPT accounts.
 - **Favorite Scripts** runs saved scripts in Terminal with one click.
 
-MacTools has no dock icon, settings window, analytics, network access, or third-party dependencies. It lives in the menu bar and needs Accessibility permission so it can capture the shortcuts and focus windows.
+MacTools has no Dock icon, analytics, or third-party dependencies. AI Usage uses the installed Codex CLI to connect to ChatGPT. It lives in the menu bar and needs Accessibility permission so it can capture the shortcuts and focus windows.
 The normal macOS **Command–Tab** application switcher is left completely untouched.
 
-The stay-awake toggle verifies its assertion with macOS and lets the display turn off to save power. It turns itself off when the system sleeps. Closing the lid, choosing Sleep, low battery, and thermal protection still force sleep.
+Select **Keep Mac Awake** and approve the macOS administrator prompt to disable system sleep with the lid open or closed. The setting applies on battery and external power and stays on after MacTools quits. Select the checked item again and approve the prompt to restore normal sleep. From Terminal, you can also restore it with `sudo pmset -a disablesleep 0`. Run `pmset -g` to check the setting. A `SleepDisabled 1` entry means the override is active.
 
 To reset audio, click the MacTools menu bar icon, then **Restart Audio…** and approve the macOS administrator prompt. Sound and microphone input briefly stop while macOS relaunches Core Audio. Wait a few seconds before testing playback. This may fix a stuck audio service; it does not reinstall third-party drivers. Cancelling the prompt leaves audio unchanged.
 
 Do not run intensive work with the MacBook inside a bag or with blocked vents. MacTools does not control the fans or thermal protection.
 
 Open **Local Ports…** to see TCP listeners and unconnected UDP sockets visible to your account. The **Project** column uses the process’s working directory to identify a Git checkout or package, for example `Forma / apps/web`. Select a row to see its working directory when macOS makes it available. Choose **Stop Process…** and confirm to send SIGTERM to its process. This can stop services on other ports owned by that process. Use **Refresh** or **Command–R** to check again.
+
+Open **AI Usage… → Settings → Add Account…** to sign in to each ChatGPT account you want to monitor. If sign-in is blocked, enable device code authorization in that account’s ChatGPT Security settings. In the browser, check that you’re signed in to the intended account before entering the code. MacTools displays the accounts together and refreshes every five minutes. Use **Refresh** or **Command–R** to check immediately.
+
+Codex manages the sign-in and stores each account’s credentials under its own private directory in `~/Library/Application Support/MacTools/AIUsage`. Removing an account deletes that directory. The monitor uses separate sign-ins from Codex Desktop and your terminal.
 
 Choose **Favorite Scripts → Add Script…** to save an executable script. If needed, add a shebang such as `#!/bin/zsh` and make it executable with `chmod +x path/to/script`. Click its name under **Favorite Scripts** to run it in a new Terminal session from the script’s folder. On the first run, macOS may ask to let MacTools control Terminal. **Remove Favorite** removes the shortcut.
 
@@ -49,9 +54,10 @@ The Swift package is organized by feature:
 
 - `App/` — app lifecycle and menu-bar integration.
 - `WindowSwitcher/` — keyboard shortcuts and window selection.
-- `StayAwake/` — idle sleep prevention.
+- `StayAwake/` — the system-wide sleep toggle.
 - `Audio/` — audio service recovery.
 - `LocalPorts/` — socket discovery and process termination.
+- `AIUsage/` — isolated account sign-in and Codex usage monitoring.
 - `FavoriteScripts/` — saved scripts and Terminal launches.
 
 Run the tests from this directory:

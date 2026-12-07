@@ -1,42 +1,19 @@
 import AppKit
 
-final class StayAwakeMenuController: NSObject, NSMenuDelegate {
-    private let controller: StayAwakeController
-    private let workspace: NSWorkspace
+final class StayAwakeMenuController: NSObject, NSMenuItemValidation {
+    private let setting: ClosedLidSleepSetting
     private weak var toggleItem: NSMenuItem?
     private weak var statusItem: NSMenuItem?
+    private var isEnabled: Bool?
+    private var isChanging = false
 
-    init(
-        controller: StayAwakeController = StayAwakeController(),
-        workspace: NSWorkspace = .shared
-    ) {
-        self.controller = controller
-        self.workspace = workspace
-        super.init()
-
-        workspace.notificationCenter.addObserver(
-            self,
-            selector: #selector(systemWillSleep),
-            name: NSWorkspace.willSleepNotification,
-            object: nil
-        )
-        workspace.notificationCenter.addObserver(
-            self,
-            selector: #selector(systemDidWake),
-            name: NSWorkspace.didWakeNotification,
-            object: nil
-        )
-    }
-
-    deinit {
-        workspace.notificationCenter.removeObserver(self)
+    init(setting: ClosedLidSleepSetting = ClosedLidSleepSetting()) {
+        self.setting = setting
     }
 
     func install(in menu: NSMenu) {
-        menu.delegate = self
-
         let toggle = NSMenuItem(
-            title: "Keep Mac Awake While Open",
+            title: "Keep Mac Awake",
             action: #selector(toggle),
             keyEquivalent: ""
         )
@@ -48,50 +25,52 @@ final class StayAwakeMenuController: NSObject, NSMenuDelegate {
         status.isEnabled = false
         menu.addItem(status)
         statusItem = status
-        updateMenu()
+        refresh()
     }
 
-    func menuWillOpen(_ menu: NSMenu) {
-        controller.refreshState()
-        updateMenu()
-    }
-
-    @objc private func toggle() {
-        do {
-            try controller.setEnabled(!controller.isEnabled)
-            controller.refreshState()
-            updateMenu()
-        } catch {
-            updateMenu()
-            showError(error)
+    func refresh() {
+        guard !isChanging else { return }
+        isEnabled = try? setting.read()
+        switch isEnabled {
+        case true?:
+            toggleItem?.state = .on
+            statusItem?.title = "On with lid open or closed. Stays on after quitting."
+        case false?:
+            toggleItem?.state = .off
+            statusItem?.title = "Works with lid open or closed. Requires admin access."
+        case nil:
+            toggleItem?.state = .mixed
+            statusItem?.title = "Sleep status unavailable. Reopen this menu to retry."
         }
     }
 
-    @objc private func systemWillSleep() {
-        disableForSleep()
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        isEnabled != nil && !isChanging
     }
 
-    @objc private func systemDidWake() {
-        disableForSleep()
-    }
+    @objc private func toggle() {
+        guard let isEnabled, !isChanging else { return }
+        isChanging = true
+        toggleItem?.isEnabled = false
+        statusItem?.title = "Waiting for macOS…"
 
-    private func disableForSleep() {
-        try? controller.setEnabled(false)
-        controller.refreshState()
-        updateMenu()
-    }
-
-    private func updateMenu() {
-        toggleItem?.state = controller.isEnabled ? .on : .off
-        statusItem?.title = controller.isEnabled
-            ? "On. Verified by macOS. Keep the lid open and vents clear."
-            : "Off. Closing the lid always sleeps."
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            let result = Result { try setting.setEnabled(!isEnabled) }
+            DispatchQueue.main.async { [self] in
+                isChanging = false
+                refresh()
+                if case .failure(let error) = result {
+                    showError(error)
+                }
+            }
+        }
     }
 
     private func showError(_ error: Error) {
         let alert = NSAlert(error: error)
-        alert.messageText = "Could Not Keep Mac Awake"
-        alert.informativeText = error.localizedDescription + " Turn the option off and try again."
+        alert.messageText = "Could Not Change System Sleep"
+        alert.informativeText = "Reopen the MacTools menu to check the current setting and try again.\n\n"
+            + error.localizedDescription
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
         NSApp.setActivationPolicy(.accessory)
