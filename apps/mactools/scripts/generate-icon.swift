@@ -1,7 +1,33 @@
 import AppKit
 
-// Keep the application icon aligned with the menu bar's window-switching symbol.
+// Render the same mark for the app icon and the monochrome menu bar template.
 let output = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
+let menuIcon = URL(fileURLWithPath: CommandLine.arguments[2])
+
+func drawMark(in context: CGContext, rect: CGRect, accent: CGColor) {
+    context.saveGState()
+    context.translateBy(x: rect.minX, y: rect.minY)
+    context.scaleBy(x: rect.width / 128, y: rect.height / 128)
+    context.setFillColor(gray: 1, alpha: 1)
+    for (x, y) in [(12.0, 12.0), (12, 68), (68, 12)] {
+        let tile = CGRect(x: x, y: y, width: 48, height: 48)
+        context.addPath(CGPath(roundedRect: tile, cornerWidth: 10, cornerHeight: 10, transform: nil))
+    }
+    context.fillPath()
+    context.setFillColor(accent)
+    let accentTile = CGRect(x: 76, y: 76, width: 40, height: 40)
+    context.addPath(CGPath(roundedRect: accentTile, cornerWidth: 10, cornerHeight: 10, transform: nil))
+    context.fillPath()
+    context.restoreGState()
+}
+
+var page = CGRect(x: 0, y: 0, width: 18, height: 18)
+let pdf = CGContext(menuIcon as CFURL, mediaBox: &page, nil)!
+pdf.beginPDFPage(nil)
+drawMark(in: pdf, rect: page, accent: CGColor(gray: 1, alpha: 1))
+pdf.endPDFPage()
+pdf.closePDF()
+
 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
 for (name, pixels) in [
     ("icon_16x16", 16), ("icon_16x16@2x", 32),
@@ -14,20 +40,18 @@ for (name, pixels) in [
         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+    let graphics = NSGraphicsContext(bitmapImageRep: bitmap)!
+    NSGraphicsContext.current = graphics
     let scale = CGFloat(pixels) / 1024
     let transform = NSAffineTransform()
     transform.scale(by: scale)
     transform.concat()
     let tile = NSBezierPath(roundedRect: NSRect(x: 72, y: 72, width: 880, height: 880),
-        xRadius: 195, yRadius: 195)
-    NSGradient(starting: NSColor(srgbRed: 0.12, green: 0.21, blue: 0.48, alpha: 1),
-        ending: NSColor(srgbRed: 0.18, green: 0.53, blue: 0.76, alpha: 1))!.draw(in: tile, angle: 60)
-    let symbol = NSImage(systemSymbolName: "rectangle.2.swap", accessibilityDescription: nil)!
-        .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 460, weight: .medium)
-            .applying(NSImage.SymbolConfiguration(paletteColors: [.white])))!
-    let rect = NSRect(x: 227, y: 287, width: 570, height: 450)
-    symbol.draw(in: rect)
+        xRadius: 200, yRadius: 200)
+    NSGradient(starting: NSColor(srgbRed: 0.09, green: 0.16, blue: 0.32, alpha: 1),
+        ending: NSColor(srgbRed: 0.17, green: 0.33, blue: 0.62, alpha: 1))!.draw(in: tile, angle: 60)
+    drawMark(in: graphics.cgContext, rect: CGRect(x: 222, y: 222, width: 580, height: 580),
+        accent: CGColor(red: 0.42, green: 0.90, blue: 0.82, alpha: 1))
     NSGraphicsContext.restoreGraphicsState()
     try bitmap.representation(using: .png, properties: [:])!.write(to: output.appendingPathComponent(name + ".png"))
 }

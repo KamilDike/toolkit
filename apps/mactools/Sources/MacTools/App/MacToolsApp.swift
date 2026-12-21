@@ -4,6 +4,15 @@ import ApplicationServices
 @main
 enum MacToolsApp {
     static func main() {
+        if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--supervise" {
+            let job = ToggleScript(script: URL(fileURLWithPath: CommandLine.arguments[2]))
+            do {
+                exit(try job.supervise())
+            } catch {
+                fputs("Check whether this favorite is already running. \(error.localizedDescription)\n", stderr)
+                exit(1)
+            }
+        }
         if CommandLine.arguments.dropFirst().first == "--cli" {
             exit(FavoriteScriptsCommand.run(Array(CommandLine.arguments.dropFirst(2))))
         }
@@ -13,7 +22,7 @@ enum MacToolsApp {
             return
         }
         let application = NSApplication.shared
-        let delegate = AppDelegate()
+        let delegate = AppDelegate(configurationURL: MacToolsConfiguration.fileURL)
         application.delegate = delegate
         application.setActivationPolicy(.accessory)
         application.run()

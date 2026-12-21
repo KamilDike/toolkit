@@ -8,7 +8,10 @@ let package = Package(
         .executable(name: "MacTools", targets: ["MacTools"]),
     ],
     targets: [
-        .executableTarget(name: "MacTools", resources: [.copy("Resources/restart-audio.applescript")]),
+        .executableTarget(name: "MacTools", resources: [
+            .copy("Resources/restart-audio.applescript"),
+            .copy("Resources/MenuBarIcon.pdf"),
+        ]),
         .testTarget(name: "MacToolsTests", dependencies: ["MacTools"]),
     ],
     swiftLanguageModes: [.v5]

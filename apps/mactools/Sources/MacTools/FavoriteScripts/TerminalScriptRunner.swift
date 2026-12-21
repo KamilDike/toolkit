@@ -5,6 +5,7 @@ enum TerminalScriptRunner {
         on run argv
             set workingPath to quoted form of (item 1 of argv)
             set scriptPath to quoted form of (item 2 of argv)
+            if (count of argv) is 3 then set scriptPath to (quoted form of (item 3 of argv)) & " --supervise " & scriptPath
             tell application id "com.apple.Terminal"
                 do script "cd " & workingPath & " && " & scriptPath
                 activate
@@ -12,13 +13,16 @@ enum TerminalScriptRunner {
         end run
         """
 
-    static func run(_ script: URL) throws {
+    static func run(_ script: URL, toggle: Bool = false) throws {
         guard FavoriteScript.isRunnable(script) else {
             throw Failure(message: "Check that the file still exists and is executable. If it moved, remove this favorite and add it from its new location.")
         }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         process.arguments = ["-e", launch, script.deletingLastPathComponent().path, script.path]
+        if toggle {
+            process.arguments?.append(Bundle.main.executableURL!.path)
+        }
         let errors = Pipe()
         process.standardOutput = FileHandle.nullDevice
         process.standardError = errors
